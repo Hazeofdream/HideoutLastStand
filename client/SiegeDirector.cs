@@ -9,6 +9,9 @@ using EFT.InventoryLogic;
 using EFT.Game.Spawning;
 using UnityEngine;
 using UnityEngine.AI;
+using System.Reflection;
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
 
 namespace HideoutSiege
 {
@@ -170,6 +173,8 @@ namespace HideoutSiege
     /// </summary>
     internal sealed partial class SiegeDirector : MonoBehaviour
     {
+        public SiegeDirector(System.IntPtr pointer) : base(pointer) { }
+
         // Black Division's bot types, added by that mod when it's installed.
         // Black Division's assault troops and its raiders: the two it gives gear to (its lead, breacher and support types have
         // none yet, and arrive empty-handed).
@@ -350,7 +355,7 @@ namespace HideoutSiege
             int firstStaged = Mathf.Min(firstOrder.Count, atOnce);
             float giveUp = Time.time + StageGivesUp;
             yield return Stage(firstOrder, giveUp, .3f);
-            yield return new WaitUntil(() => staged >= firstStaged || Time.time >= giveUp);
+            yield return new WaitUntil(new System.Func<bool>(() => staged >= firstStaged || Time.time >= giveUp));
             Plugin.Log.LogInfo($"[siege] {staged}/{firstStaged} attackers up the stairs.");
             yield return TakeUpTheCharge(toWalk.FirstOrDefault());
             SiegeGun.Place();
@@ -442,7 +447,7 @@ namespace HideoutSiege
             StartCoroutine(ClearRooms(0));
             bool firstWaveOver = false;
             StartCoroutine(Tracked(RunWave(firstOrder, 0), () => firstWaveOver = true));
-            yield return new WaitUntil(() => firstWaveOver || finished);
+            yield return new WaitUntil(new System.Func<bool>(() => firstWaveOver || finished));
             if (finished) yield break;
 
             for (int i = 1; endless || i < waves.Length; i++)
@@ -986,7 +991,7 @@ namespace HideoutSiege
             }
             foreach (var bot in Waiting)
             {
-                if (!ReferenceEquals(lookingOut, null) && ReferenceEquals(bot, lookingOut)) continue;
+                if (Interop.Same(bot, lookingOut)) continue;
                 if (bot == null || bot.IsDead) return "one of them was killed";
                 // A bot whose body has already gone (being taken off the map) has nothing to ask: the throw would have
                 // stopped the whole siege, which runs in the coroutine this is called from.
@@ -1340,7 +1345,10 @@ namespace HideoutSiege
                 // seen (and shot) through the blown front door as he came, which looked like him spawning in front of you.
                 var point = HiddenSpawn();
                 arriving.Add(Time.time);
-                spawner.SpawnBotsInZoneOnPositions(new List<ISpawnPoint> { point.SpawnPoint }, SiegeMap.Zone, data, OnSpawned);
+                // As the game used to work it out from the role: a boss is one, and nobody's made to join a group.
+                bool boss = false;
+                foreach (var profile in data.Profiles) boss |= profile.Info.Settings.Role.IsBoss();
+                spawner.SpawnBotsInZoneOnPositions(new List<ISpawnPoint> { point.SpawnPoint }.ToIl2CppList(), SiegeMap.Zone, data, (System.Action<BotOwner>)OnSpawned, new BotSpawnBossAndGroupParams(boss, false));
             }
             catch (Exception e) { Plugin.Log.LogError("[siege] Spawning failed: " + e); }
             finally { spawning--; }
@@ -2516,7 +2524,7 @@ namespace HideoutSiege
             if (bot == null || bot.IsDead || bot.BotsGroup == null) return;
             foreach (var player in Defenders().Concat(Teammates()))
             {
-                try { bot.BotsGroup.AddEnemy(player, EBotEnemyCause.addPlayer); }
+                try { bot.BotsGroup.BotGroupHostility?.UpdatePlayerHostilityCollection(player, new HostilityEvaluationResult(BotHostilityStatus.Enemy, "hideoutsiege")); }
                 catch (Exception e) { Plugin.Log.LogWarning("[siege] " + e.Message); }
             }
         }
@@ -2602,7 +2610,7 @@ namespace HideoutSiege
 
         private IEnumerator LeaveAfterLooting()
         {
-            yield return new WaitUntil(() => Time.time >= SiegeState.CountdownUntil);
+            yield return new WaitUntil(new System.Func<bool>(() => Time.time >= SiegeState.CountdownUntil));
             SiegeExit.Leave(ExitStatus.Survived);
         }
 
@@ -2629,46 +2637,39 @@ namespace HideoutSiege
 namespace HideoutSiege
 {
     // The game starts each bot's creation without waiting on it, so a failure in there would otherwise vanish silently.
-    [HarmonyLib.HarmonyPatch(typeof(BotCreatorClient), nameof(BotCreatorClient.CreateBot))]
-    internal static class BotCreateWatchPatch
+    internal sealed class BotCreateWatchPatch : ModulePatch
     {
-        [HarmonyLib.HarmonyPostfix]
-        private static void Postfix(System.Threading.Tasks.Task __result)
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BotCreatorClient), nameof(BotCreatorClient.CreateBot));
+
+        [PatchPostfix]
+        private static void Postfix(Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (!SiegeLauncher.Selected || __result == null) return;
-            __result.ContinueWith(t => Plugin.Log.LogError("[siege] A bot failed to spawn: " + t.Exception), System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            __result.AsManaged().ContinueWith(t => Plugin.Log.LogError("[siege] A bot failed to spawn: " + t.Exception), System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
     }
 }
 
 namespace HideoutSiege
 {
-    // Every bot in a siege is attacking you, whatever faction it's from, so they don't fight each other.
-    [HarmonyLib.HarmonyPatch(typeof(BotsGroup), nameof(BotsGroup.AddEnemy))]
-    internal static class AttackersAreFriendsPatch
+    // Every bot in a siege is attacking you, whatever faction it's from, so they don't fight each other: whatever the game's
+    // rules make of one of them (Black Division count scavs as enemies), the others' groups take him as one of their own.
+    internal sealed class AttackersAreFriendsPatch : ModulePatch
     {
-        [HarmonyLib.HarmonyPrefix]
-        private static bool Prefix(BotsGroup __instance, IPlayer person, ref bool __result)
-        {
-            if (person == null || !person.IsAI || !SiegeLauncher.Selected) return true;
-            // PIT Fireteams' teammates and the attackers are each other's enemies.
-            if (SiegeCompat.PitFollower(person) || SiegeCompat.PitGroup(__instance)) return true;
-            __result = false;
-            return false;
-        }
-    }
+        [ThreadStatic] private static bool again;
 
-    // The game's other check, by role and side, which SAIN goes by: Black Division count scavs as enemies, so with scavs
-    // from an earlier wave still about, the Black Division wave turned on them. Attackers are all on one side.
-    [HarmonyLib.HarmonyPatch(typeof(BotsGroup), nameof(BotsGroup.IsPlayerEnemy))]
-    internal static class AttackersNotEnemiesPatch
-    {
-        [HarmonyLib.HarmonyPrefix]
-        private static bool Prefix(BotsGroup __instance, IPlayer player, ref bool __result)
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BotGroupHostility), nameof(BotGroupHostility.UpdatePlayerHostilityCollection));
+
+        [PatchPrefix]
+        private static bool Prefix(BotGroupHostility __instance, IPlayer player, HostilityEvaluationResult status, ref bool __result)
         {
-            if (player == null || !player.IsAI || !SiegeLauncher.Selected || !SiegeMoves.Attacker(player.AIData?.BotOwner)) return true;
-            if (SiegeCompat.PitGroup(__instance)) return true;
-            __result = false;
+            if (again || player == null || !player.IsAI || !SiegeLauncher.Selected || status == null) return true;
+            if (status.Hostility != BotHostilityStatus.Enemy && status.Hostility != BotHostilityStatus.Warn) return true;
+            // PIT Fireteams' teammates and the attackers are each other's enemies.
+            if (SiegeCompat.PitFollower(player) || SiegeCompat.PitGroup(__instance.OwnedGroup)) return true;
+            again = true;
+            try { __result = __instance.UpdatePlayerHostilityCollection(player, new HostilityEvaluationResult(BotHostilityStatus.Ally, "hideoutsiege")); }
+            finally { again = false; }
             return false;
         }
     }

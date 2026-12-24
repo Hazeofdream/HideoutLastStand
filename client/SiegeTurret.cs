@@ -18,6 +18,8 @@ namespace HideoutSiege
     /// </summary>
     internal sealed class SiegeTurret : MonoBehaviour
     {
+        public SiegeTurret(System.IntPtr pointer) : base(pointer) { }
+
         // Left to itself it's a deterrent, not a wave-clearer: slow to swing and settle, short bursts that scatter, and a case
         // that runs dry. Someone on it does far better.
         private const float TurnSpeed = 55f, AimedWithin = 2.5f, Spread = 1.8f, ShotGap = .1f, BurstPause = 1.3f;
@@ -376,7 +378,8 @@ namespace HideoutSiege
             var by = Shooter(world);
             try
             {
-                if (round != null) world.SharedBallisticsCalculator.Shoot(round, muzzle.position, shot, by?.ProfileId, gun.Item, 1f, 0);
+                // The fourth is where it leaves the barrel (the fireport, for a player's gun): the same place, for a sentry.
+                if (round != null) world.SharedBallisticsCalculator.Shoot(round, muzzle.position, shot, muzzle.position, by?.RaidId ?? 0, gun.Item, 1f, 0);
                 else Plugin.Log.LogWarning($"[siege] Sentry {index + 1} couldn't make a round from {template}.");
             }
             catch (System.Exception e) { Plugin.Log.LogWarning($"[siege] Sentry {index + 1} misfired: " + e.Message); }

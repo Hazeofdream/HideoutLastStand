@@ -65,8 +65,8 @@ public static class SiegeLoot
         var listed = SiegeBlacklist.Current(itemHelper);
 
         return items
-            .Where(i => (i.Location is not null && InStash(i)) || displayed.Contains(i.Id.ToString()))
-            .Where(i => !children[i.Id.ToString()].Any(c => c.Location is not null))
+            .Where(i => (i.Location?.Value is not null && InStash(i)) || displayed.Contains(i.Id.ToString()))
+            .Where(i => !children[i.Id.ToString()].Any(c => c.Location?.Value is not null))
             .Where(i => !listed(i.Template) && !Fitted(i).Any(c => listed(c.Template)))
             .Select(i => new Candidate(i, Value(i), new HashSet<string>(new[] { i.Id.ToString() }.Concat(Fitted(i).Select(c => c.Id.ToString())))))
             .Where(c => c.Worth > 0)

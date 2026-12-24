@@ -33,7 +33,7 @@ namespace HideoutSiege
         internal static Transform Front;
         private static readonly Dictionary<int, int> blownHere = new Dictionary<int, int>();
 
-        internal sealed class Mark : MonoBehaviour { internal bool Closed; }
+        internal sealed class Mark : MonoBehaviour { internal bool Closed; public Mark(System.IntPtr pointer) : base(pointer) { } }
 
         // What's drawn of each shutter, in the same order as All. One that isn't moving is drawn as a single mesh: its slats
         // put together where they rest, the same mesh for every shutter that's up, and for every one that's down and unhit.
@@ -523,7 +523,7 @@ namespace HideoutSiege
             if (extensionZone == null || zoneDoor == null) return null;
             Component best = null;
             float nearest = 1f;
-            foreach (var o in Object.FindObjectsOfType(extensionZone))
+            foreach (var o in Object.FindObjectsOfType(extensionZone.ToIl2Cpp()))
             {
                 if (!(o is Component zone) || !(zoneDoor.GetValue(zone) is Component swing) || swing == null) continue;
                 Vector3 d = zone.transform.position - at;
@@ -587,7 +587,7 @@ namespace HideoutSiege
             var raise = inHideout ? HideoutActions(at, owner) : SiegeConsole.ShutterActions(at, owner);
             var state = new EFT.UI.AvailableInteractionState();
             if (raise?.Actions != null) state.Actions.AddRange(raise.Actions);
-            state.Actions.Add(new EFT.UI.InteractionAction { Name = Loc.T("prompt.shutterDown"), Disabled = true, Action = () => { } });
+            state.Actions.Add(new EFT.UI.InteractionAction { Name = Loc.T("prompt.shutterDown"), Disabled = true, Action = new System.Action(() => { }) });
             state.InitSelected();
             return state;
         }
@@ -1130,15 +1130,15 @@ namespace HideoutSiege
                     new EFT.UI.InteractionAction
                     {
                         Name = Loc.T(closed ? "console.shutterUp" : "console.shutterDown"),
-                        Action = () =>
+                        Action = new System.Action(() =>
                         {
                             var state = hideoutState.PadRight(All.Count, '0').ToCharArray();
                             state[index] = state[index] == '1' ? '0' : '1';
                             hideoutState = new string(state);
                             owner.Player.UpdateInteractionCast();
-                        },
+                        }),
                     },
-                },
+                }.ToIl2CppList(),
             };
         }
 
@@ -1238,6 +1238,8 @@ namespace HideoutSiege
     /// <summary>The switch on a shutter.</summary>
     internal sealed class SiegeShutterSwitch : InteractableObject
     {
+        public SiegeShutterSwitch(System.IntPtr pointer) : base(pointer) { }
+
         internal Transform Shutter;
     }
 }

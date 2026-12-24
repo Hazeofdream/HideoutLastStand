@@ -2,15 +2,7 @@
 
 ## Before you start
 
-1. **Update the Fika server.** The installed 2.4.0 server is too old for the 2.4.6 client, so Fika closes the game on launch. Run this once in PowerShell, with the game and server closed:
-
-   ```powershell
-   & "D:\Tushonka - Hideout Siege\tools\update-fika-server.ps1"
-   ```
-
-   If it won't run, install `Fika.Server.Release.2.4.2.zip` from the Fika-Server-CSharp releases page by hand.
-
-2. **Log in as `siegedev`** in the launcher. Your three real profiles won't load while their mods are parked. `siegedev` is a copy of `us2` with the modded items removed, full hideout, and an AK, armour and a rig.
+1. **Log in as `siegedev`** in the launcher. Your three real profiles won't load while their mods are parked. `siegedev` is a copy of `us2` with the modded items removed, full hideout, and an AK, armour and a rig.
 
 ## What to try
 

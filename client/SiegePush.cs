@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using EFT;
 using UnityEngine;
 
@@ -57,7 +57,7 @@ namespace HideoutSiege
 
         internal static void Load()
         {
-            if (!Chainloader.PluginInfos.ContainsKey(BigBrainId)) return;
+            if (!IL2CPPChainloader.Instance.Plugins.ContainsKey(BigBrainId)) return;
             try
             {
                 string path = Path.Combine(Plugin.Folder, LinkFile);

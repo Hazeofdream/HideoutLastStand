@@ -8,8 +8,8 @@ using Comfort.Common;
 using EFT;
 using EFT.Hideout;
 using EFT.Interactive;
-using Newtonsoft.Json.Linq;
-using SPT.Common.Http;
+using System.Text.Json.Nodes;
+using SPTushonka.Common.Http;
 using UnityEngine;
 using UnityEngine.AI;
 using Object = UnityEngine.Object;
@@ -50,6 +50,8 @@ namespace HideoutSiege
         /// </summary>
         private sealed class Mate : MonoBehaviour
         {
+            public Mate(System.IntPtr pointer) : base(pointer) { }
+
             // The game's slowest standing walk (walk_aim_slow_0) covers 1.6 m a second: that, when the model isn't animated
             // (out of sight) and its walk can't be measured.
             private const float WalkSpeed = 1.6f, Turning = 300f, BlendSeconds = .25f, DoorWait = 3f, LookAhead = .45f, TurnFirst = 100f, BlendOutSeconds = .12f;
@@ -703,6 +705,8 @@ namespace HideoutSiege
         // On the model's animator: how far its walk moves it each frame, for its holder to be moved by (it isn't moved itself).
         private sealed class RootMotion : MonoBehaviour
         {
+            public RootMotion(System.IntPtr pointer) : base(pointer) { }
+
             internal Mate Mate;
             private Animator animator;
 
@@ -905,7 +909,7 @@ namespace HideoutSiege
                 if (root == null || mine != musters) yield break;
                 PlayerVisualRepresentation look;
                 string aid = list[i].Aid;
-                var profile = Task.Run(() => RequestHandler.PostJson("/singleplayer/pitfireteam/teammate/profile", new JObject { ["accountId"] = aid }.ToString(Newtonsoft.Json.Formatting.None)));
+                var profile = Task.Run(() => RequestHandler.PostJson("/singleplayer/pitfireteam/teammate/profile", new JsonObject { ["accountId"] = aid }.ToJsonString()));
                 while (!profile.IsCompleted) yield return null;
                 if (root == null || mine != musters) yield break;
                 try { look = Look(profile.Result); }
@@ -925,7 +929,7 @@ namespace HideoutSiege
                 Task loading;
                 try
                 {
-                    loading = mate.Loader.Load(look, null, 0f, ThirdPersonCustomizationFilter.Default, null, CancellationToken.None, Vector3.zero, holder.transform, 0, true);
+                    loading = mate.Loader.Load(look, null, 0f, ThirdPersonCustomizationFilter.Default, null, Il2CppSystem.Threading.CancellationToken.None, Vector3.zero, holder.transform, 0, true).AsManaged();
                 }
                 catch (Exception e) { Plugin.Log.LogWarning($"[crew] Couldn't dress {list[i].Name}: {e.Message}"); Object.Destroy(holder); continue; }
                 float giveUp = Time.unscaledTime + 30f;
@@ -948,13 +952,14 @@ namespace HideoutSiege
         // The teammates you've recruited, as PIT Fireteams lists them: their account ids and names.
         private static List<(string Aid, string Name)> Teammates(string answer)
         {
-            var json = JToken.Parse(answer ?? "[]");
-            var list = json.Type == JTokenType.Array ? (JArray)json : json["data"] as JArray;
+            var json = Json.Parse(answer ?? "[]");
+            var list = json as JsonArray ?? (json as JsonObject)?["data"] as JsonArray;
             var found = new List<(string, string)>();
-            foreach (var t in list ?? new JArray())
+            foreach (var t in list ?? new JsonArray())
             {
-                string aid = (string)(t["Aid"] ?? t["aid"]);
-                string name = (string)(t["Info"]?["Nickname"] ?? t["info"]?["nickname"]) ?? "teammate";
+                if (!(t is JsonObject)) continue;
+                string aid = t["Aid"]?.ToString();
+                string name = t["Info"]?["Nickname"]?.ToString() ?? "teammate";
                 if (!string.IsNullOrEmpty(aid)) found.Add((aid, name));
             }
             return found;
@@ -964,9 +969,9 @@ namespace HideoutSiege
         // body needs are made from it (its name and side, its clothes, its gear).
         private static PlayerVisualRepresentation Look(string got)
         {
-            var answer = JToken.Parse(got ?? "{}");
-            var data = answer.Type == JTokenType.Object && answer["data"] != null ? answer["data"] : answer;
-            if (data == null || data.Type != JTokenType.Object) throw new Exception((string)answer["errmsg"] ?? "no profile");
+            var answer = Json.Parse(got ?? "{}");
+            var data = answer is JsonObject && answer["data"] != null ? answer["data"] : answer;
+            if (!(data is JsonObject)) throw new Exception((answer as JsonObject)?["errmsg"]?.ToString() ?? "no profile");
             var profile = data.ToString().ParseJsonTo<OtherPlayerProfileDescriptor>();
             if (profile?.Info == null || profile.Customization == null || profile.Equipment == null) return null;
             var info = new JsonType.PlayerInfo { Nickname = profile.Info.Nickname, Side = profile.Info.Side };

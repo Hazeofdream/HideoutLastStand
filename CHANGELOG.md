@@ -8,6 +8,7 @@ Update the server mod as well as the plugin. In co-op, update the plugin on the 
 
 ### Changed
 
+- **For SPT 5.0.** It no longer runs on SPT 4.1. Blasts no longer throw chunks of debris: SPT 5's game doesn't have what they were made with.
 - **How the siege plays is set on the server.** Difficulty, the time to prepare (and whether it varies), the break between waves, the time to loot after winning, attackers at once, bigger waves in co-op, siege events, objectives, smarter attackers, reinforcements, teammates holding posts, the shutter and charge settings, and the Shared Hideout button are no longer in F12: they're in the server mod's `config.json` (see the README's Settings). They count for every siege on the server, whoever hosts it (a Fika headless used to go by its own settings file), and every game asks as the raid starts. What you'd set in F12 before isn't carried over.
 - **Invasion frequency is the server's.** Players can no longer choose their own in F12: every hideout goes by `Frequency` and the hours in `config.json`. `PlayersSetFrequency` is gone, and so are the hours players had chosen.
 - **No quick return after a defeat.** `HoursAfterDefeat` is gone: after a defeat, as after a win, the next invasion comes a random time between `MinHoursBetween` and `MaxHoursBetween`.
@@ -29,7 +30,7 @@ Update the server mod as well as the plugin. In co-op, update the plugin on the 
 - **Leaving with Fika's extract key and the siege's leave key on the same key** (Fika's is F8) asked the raid to end twice when you were downed or dead, and the second went wrong partway. The second is skipped now.
 - **The server mod's `config.json` wasn't there to change until a game had asked the server about a siege.** It's written as the server starts now, with every setting, and the server's log says where.
 
-## 1.0.5 (13 December 2026)
+## 2.0.0 (24 December 2026)
 
 Same requirements as 1.0.3. Only the plugin has changed.
 

@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
 using EFT.Hideout;
-using Newtonsoft.Json;
-using SPT.Common.Http;
+using System.Text.Json.Serialization;
+using SPTushonka.Common.Http;
 
 namespace HideoutSiege
 {
@@ -58,7 +58,7 @@ namespace HideoutSiege
             try
             {
                 string json = RequestHandler.PostJson(SiegeIds.RouteOwner, "{}");
-                var layout = string.IsNullOrEmpty(json) ? null : JsonConvert.DeserializeObject<Layout>(json);
+                var layout = string.IsNullOrEmpty(json) ? null : Json.Read<Layout>(json);
                 if (string.IsNullOrEmpty(layout?.ProfileId) || layout.Levels == null) return;
                 HostingFor = layout.ProfileId;
                 var levels = new Dictionary<EAreaType, int>();
@@ -96,7 +96,7 @@ namespace HideoutSiege
                 };
             }
             catch (Exception e) { Plugin.Log.LogWarning("[siege] Couldn't read your hideout for the server: " + e.Message); return; }
-            string json = JsonConvert.SerializeObject(body);
+            string json = Json.Write(body);
             Task.Run(() =>
             {
                 try { RequestHandler.PostJson(SiegeIds.RouteLayout, json); }

@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
-using SPT.Common.Http;
+using System.Text.Json.Serialization;
+using SPTushonka.Common.Http;
 using UnityEngine;
 
 namespace HideoutSiege
@@ -40,7 +40,7 @@ namespace HideoutSiege
             {
                 if (!asking.IsCompleted) Plugin.Log.LogWarning("[siege] The server didn't say how the siege plays in time: going by the last it said.");
                 else if (asking.IsFaulted) Plugin.Log.LogWarning("[siege] Couldn't ask the server how the siege plays: " + asking.Exception?.GetBaseException().Message);
-                else Apply(JsonConvert.DeserializeObject<SiegeRulesSaid>(asking.Result));
+                else Apply(Json.Read<SiegeRulesSaid>(asking.Result));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[siege] The server's answer on how the siege plays didn't make sense: " + e.Message); }
             Plugin.Log.LogInfo($"[siege] Server settings: {Difficulty}; {Prepare:F0} s to prepare{(VaryPrep ? " (varies)" : "")}, {BetweenWaves:F0} s between waves, "

@@ -1,8 +1,8 @@
 <!--
-  Builds the whole mod and packs it: dist\HideoutLastStand-<version>.zip, laid out as it goes into the SPT folder
+  Builds the whole mod and packs it: HideoutLastStand-<version>.zip, beside this file, laid out as it goes into the SPT folder
   (BepInEx\plugins\HideoutSiege and SPT_Runtime\user\mods\HideoutSiege.Server).
 
-    dotnet build HideoutLastStand.csproj                          builds and packs, against F:\SPT
+    dotnet build HideoutLastStand.csproj                          builds and packs, against SPT 5
     dotnet build HideoutLastStand.csproj -p:SPTPath="D:\SPT"      against another SPT folder
     dotnet build HideoutLastStand.csproj -p:Install=true          and installs it there too
 
@@ -14,7 +14,7 @@
 <Project DefaultTargets="Build">
 
   <PropertyGroup>
-    <SPTPath Condition="'$(SPTPath)' == ''">C:\Users\Haze_of_dream\AppData\Roaming\SPT 4.1.6</SPTPath>
+    <SPTPath Condition="'$(SPTPath)' == ''">C:\Users\Haze_of_dream\AppData\Roaming\SPT 5</SPTPath>
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
     <Install Condition="'$(Install)' == ''">false</Install>
     <Python Condition="'$(Python)' == ''">python</Python>
@@ -22,8 +22,7 @@
     <PluginName>HideoutSiege</PluginName>
     <ServerName>HideoutSiege.Server</ServerName>
     <Root>$(MSBuildThisFileDirectory)</Root>
-    <Dist>$(Root)dist\</Dist>
-    <Stage>$(Dist)stage\</Stage>
+    <Stage>$(Root)obj\stage\</Stage>
     <PluginStage>$(Stage)BepInEx\plugins\$(PluginName)\</PluginStage>
     <ServerStage>$(Stage)SPT_Runtime\user\mods\$(ServerName)\</ServerStage>
     <ModProperties>Configuration=$(Configuration);SPTPath=$(SPTPath)</ModProperties>
@@ -57,7 +56,7 @@
   </Target>
 
   <Target Name="CheckSetup">
-    <Error Condition="!Exists('$(SPTPath)\BepInEx\core\BepInEx.dll')" Text="$(SPTPath) doesn't look like an SPT folder (no BepInEx\core\BepInEx.dll). Give yours with -p:SPTPath=..." />
+    <Error Condition="!Exists('$(SPTPath)\BepInEx\core\BepInEx.Unity.IL2CPP.dll')" Text="$(SPTPath) doesn't look like an SPT 5 folder (no BepInEx\core\BepInEx.Unity.IL2CPP.dll). Give yours with -p:SPTPath=..." />
     <Warning Condition="'$(HaveFika)' != 'true'" Text="Fika.Core.dll not found in $(SPTPath): packing without the Fika link." />
     <Warning Condition="'$(HaveBigBrain)' != 'true'" Text="DrakiaXYZ-BigBrain.dll not found in $(SPTPath): packing without the AI layer." />
     <!-- A setting's name with a character BepInEx refuses (= \ " ' [ ] or a tab or newline) throws in the plugin's Awake, and
@@ -77,7 +76,7 @@
       <Output TaskParameter="Result" PropertyName="ModVersion" />
     </XmlPeek>
     <PropertyGroup>
-      <Zip>$(Dist)HideoutLastStand-$(ModVersion).zip</Zip>
+      <Zip>$(Root)HideoutLastStand.zip</Zip>
     </PropertyGroup>
 
     <ItemGroup>
@@ -111,8 +110,6 @@
     <Copy SourceFiles="@(Rooms)" DestinationFolder="$(PluginStage)rooms" />
     <Copy SourceFiles="@(ServerFile)" DestinationFolder="$(ServerStage)" />
     <Copy SourceFiles="@(ServerLocale)" DestinationFolder="$(ServerStage)locales" />
-    <!-- No asset bundles: the tablet looks like the Signal Jammer (server\SiegeTabletItem.cs), and nothing asks for the model
-         in assets\bundles. Handed to the game anyway, every game downloads and keeps 2.8 MB it never uses. -->
 
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="$(Zip)" Overwrite="true" />
     <Message Importance="high" Text="Packed $(Zip)" />
@@ -129,14 +126,6 @@
     </Exec>
     <Error Condition="'$(GameRunning)' == '0'" Text="This install's game is running: close it before installing, or leave out -p:Install=true." />
     <Error Condition="'$(ServerRunning)' == '0'" Text="This install's SPT server is running: close it before installing, or leave out -p:Install=true." />
-
-    <PropertyGroup>
-      <InstalledServer>$(SPTPath)\SPT_Runtime\user\mods\$(ServerName)</InstalledServer>
-    </PropertyGroup>
-    <!-- Left by older versions: the siege's own rooms for Hideout Extensions (the new areas go into rooms you've built), the
-         tablet's model from a build that still handed it out, and the old shutter's curtain from before the rolling one. -->
-    <RemoveDir Directories="$(InstalledServer)\hideoutextensions;$(InstalledServer)\bundles" />
-    <Delete Files="$(InstalledServer)\bundles.json;$(SPTPath)\BepInEx\plugins\$(PluginName)\models\shutter_door.mesh" />
 
     <ItemGroup>
       <Staged Include="$(Stage)**\*" />

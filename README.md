@@ -2,14 +2,14 @@
 
 Your hideout gets attacked. An alert appears on the menus, you click **Start the Defense**, and you load into a raid set in your own hideout, with your stations at their real levels and your chosen walls, floor and ceiling. A security camera shows a scav coming down the stairs and setting a charge on your front door. You wake up in the Rest Space with a minute to get your guns off the weapon rack and your gear off the gear rack, then the door blows and they come through in waves. The stronger your defences, the tougher they get.
 
-For SPT 4.1. Works alone or with Fika.
+For SPT 5.0. Works alone or with Fika.
 
 ## What you need
 
 | Mod | Needed? | What it does here |
 |---|---|---|
-| **SPT** 4.1 | **Required** | |
-| **[Hideout Interiors](https://github.com/JRS-Mods/HideoutInteriors)** 1.2.0+ | **Required** | Its decor panel's **Defences** tab is where you place sandbags, steel barricades, barbed wire, blast shields, security cameras and monitors. Your moved, hidden and decorated things are in the siege as you left them, and in the shared hideout everyone's decorations show as they're made. Without it, this mod doesn't load. |
+| **SPT** 5.0 | **Required** | |
+| **[Hideout Interiors](https://github.com/JRS-Mods/HideoutInteriors)** 2.0.0+ | **Required** | Its decor panel's **Defences** tab is where you place sandbags, steel barricades, barbed wire, blast shields, security cameras and monitors. Your moved, hidden and decorated things are in the siege as you left them, and in the shared hideout everyone's decorations show as they're made. Without it, this mod doesn't load. |
 | **[Hideout Extensions](https://github.com/JRS-Mods/HideoutExtensions)** 1.5.0+ | **Required** | The siege's own areas, **Surveillance** (cameras, the camera alarm, shutters, night vision, thermal) and the **Barracks** (PIT teammates), each take one of its rooms. With its rooms built, the attackers tunnel up to one and blow through its wall as their second way in (otherwise it's your Emergency Wall door). Your built rooms and moved areas are in the siege, and in the shared hideout everyone's moves show as they happen. Without it, this mod doesn't load. |
 | **Fika** 2.4+ | Optional | Co-op: the host runs the siege and everyone defends the host's hideout; everyone needs the same version of this mod. A Fika headless can host it too. Needed for the **Shared Hideout**. Tested with 2.4.6. |
 | **PIT Fireteams** 1.1+ | Optional | Your AI teammates defend the hideout with you, muster in the Barracks (built for you) and walk about your hideout between raids. Attackers can't be recruited. Tested with 1.1.1. |
@@ -296,7 +296,7 @@ Keep the `{0}`, `{1}` where something's put in, in whatever order the language w
 
 ## Installing
 
-Extract the zip into your SPT folder, or build from source. That needs the .NET 9 SDK, Python (for the settings and translation checks) and an SPT 4.1 install (`F:\SPT` unless you say otherwise). `HideoutLastStand.csproj` builds every part at once (the plugin and the server mod side by side, then the Fika link and the AI layer where Fika and BigBrain are installed) and packs `dist\HideoutLastStand-<version>.zip`, laid out as it goes into the SPT folder:
+Extract the zip into your SPT folder, or build from source. That needs the .NET 10 SDK, Python (for the settings and translation checks) and an SPT 5 install. The game's, BepInEx's and SPT's assemblies come from the SP-Tushonka NuGet feed (`nuget.config`); only Fika's and BigBrain's are taken from the SPT folder. `HideoutLastStand.csproj` builds every part at once (the plugin and the server mod side by side, then the Fika link and the AI layer where Fika and BigBrain are installed) and packs `HideoutLastStand-<version>.zip` in this folder, laid out as it goes into the SPT folder:
 
 ```powershell
 dotnet build HideoutLastStand.csproj                        # builds and packs

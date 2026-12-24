@@ -1,10 +1,12 @@
+using System;
 using System.Linq;
 using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
 using EFT;
-using HarmonyLib;
 using UnityEngine;
 
 namespace HideoutSiege
@@ -13,17 +15,19 @@ namespace HideoutSiege
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("xyz.drakia.bigbrain", BepInDependency.DependencyFlags.SoftDependency)]
     // Required: the Defences (sandbags, steel, barbed wire, shields, cameras) are placed with it. Without it, BepInEx won't load this.
-    [BepInDependency("jrs.hideoutinteriors", "1.2.0")]
+    // BepInEx 6 reads a bare version as that version exactly: these are minimums. 2.0.0 is its SPT 5 port.
+    [BepInDependency("jrs.hideoutinteriors", ">=2.0.0")]
     // Required: the siege's rooms (Surveillance, the Barracks), the tunnel, and the shared hideout's live layouts need it (1.5.0 has the hooks).
-    [BepInDependency("jrs.hideoutextensions", "1.5.0")]
-    public sealed class Plugin : BaseUnityPlugin
+    [BepInDependency("jrs.hideoutextensions", ">=2.0.0")]
+    public sealed class Plugin : BasePlugin
     {
         public const string Id = "jrs.hideoutsiege";
-        public const string Version = "1.0.5";
+        public const string Version = "2.0.0";
 
-        internal static ManualLogSource Log;
+        internal static new SiegeLog Log;
         internal static string Folder;
-        internal static Plugin Instance;
+        // Where coroutines run, and Unity's Update and OnGUI reach the mod: the plugin itself isn't a MonoBehaviour.
+        internal static PluginRunner Instance;
         private static int mainThread = -1;
 
         /// <summary>Whether this is Unity's own thread (where Time and the scene can be asked).</summary>
@@ -38,16 +42,13 @@ namespace HideoutSiege
         internal static ConfigEntry<SiegeLeanPreset> LeanPreset;
         internal static ConfigEntry<int> LeanLights;
         internal static ConfigEntry<float> LeanDistance, LeanDetail;
-        private void Awake()
+        public override void Load()
         {
-            Instance = this;
             mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
-            Log = Logger;
+            Log = new SiegeLog(base.Log);
             // First, so the trace has everything from here on (see SiegeTrace).
             SiegeTrace.Start();
-            // Nothing's laid out with GUILayout: OnGUI needn't be called the extra time a frame to lay it out.
-            useGUILayout = false;
-            Folder = Path.GetDirectoryName(Info.Location);
+            Folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
             Loc.Load();
             Cinematic = Config.Bind("Siege", "Opening cinematic", true, Describe("Siege", "openingCinematic"));
             Announcements = Config.Bind("Siege", "Announcements", true, Describe("Siege", "announcements"));
@@ -94,12 +95,15 @@ namespace HideoutSiege
             SiegeShield.Offer();
             SiegeCctv.Offer();
             SiegeMonitors.Offer();
-            new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
-            SiegeDoorUpgrades.Patch(new Harmony(Id + ".door"));
-            SiegeSentryLoad.Patch(new Harmony(Id + ".sentryload"));
-            try { BackOutPatch.Apply(new Harmony(Id + ".backout")); }
-            catch (System.Exception e) { Logger.LogWarning("[siege] Leaving before the breach: " + e.Message); }
-            Logger.LogInfo("Hideout Last Stand loaded.");
+            Patches.EnableAll();
+            SiegeDoorUpgrades.Patch();
+            SiegeSentryLoad.Patch();
+            try { BackOutPatch.Apply(); }
+            catch (System.Exception e) { Log.LogWarning("[siege] Leaving before the breach: " + e.Message); }
+            Instance = AddComponent<PluginRunner>();
+            // Nothing's laid out with GUILayout: OnGUI needn't be called the extra time a frame to lay it out.
+            Instance.useGUILayout = false;
+            Log.LogInfo("Hideout Last Stand loaded.");
         }
 
         /// <summary>
@@ -121,36 +125,34 @@ namespace HideoutSiege
         }
 
         // Every plugin has loaded by now, so other mods' types can be found by name.
-        private void Start()
+        internal static void Start()
         {
             SiegeCompat.ApplyEarly();
             SharedLayouts.Patch();
-            SharedLocks.Patch(new Harmony(Id + ".locks"));
-            SharedRacks.Patch(new Harmony(Id + ".racks"));
+            SharedLocks.Patch();
+            SharedRacks.Patch();
             SiegeAreas.Hook();
             SiegeTrace.Gauge("crew", SiegeCrew.Gauge);
             SiegeTrace.Gauge("shared", SharedHideout.Gauge);
             SiegeTrace.Gauge("siege", SiegeDirector.Gauge);
         }
 
-        private float nextSlow;
-
-        private static Harmony barracksHarmony;
+        private static float nextSlow;
 
         private static readonly System.Collections.Generic.HashSet<string> updateErrors = new System.Collections.Generic.HashSet<string>();
 
         // Unity's own log doesn't reach LogOutput.log with some mod lists, so an exception here went unseen. Each part runs
         // on its own: one that throws (every frame, say) is logged once for each kind, and the rest still run (with all of
         // them in one try, every part after the one that threw stopped running).
-        private System.Action[] parts, drawers;
-        private string[] partNames, drawerNames;
+        private static System.Action[] parts, drawers;
+        private static string[] partNames, drawerNames;
         private static readonly double MsPerTick = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
 
         // A part's name for the trace: its class and method (a lambda by its place in the list).
         private static string[] Names(System.Action[] list) => list.Select((a, i) =>
             a.Method.Name.IndexOf('<') >= 0 ? "part " + i : a.Method.DeclaringType?.Name + "." + a.Method.Name).ToArray();
 
-        private void Update()
+        internal static void Update()
         {
             if (parts == null) { parts = Parts(); partNames = Names(parts); }
             bool timed = SiegeTrace.On;
@@ -169,7 +171,7 @@ namespace HideoutSiege
             if (updateErrors.Add(key)) Log.LogError("[siege] In " + where + ": " + e);
         }
 
-        private System.Action[] Parts() => new System.Action[]
+        private static System.Action[] Parts() => new System.Action[]
         {
             SiegeTrace.Tick,
             // The UI's font and textures made while the game's still loading (a third of a second, which froze the menu as it appeared).
@@ -188,8 +190,8 @@ namespace HideoutSiege
             SiegeSentryArc.HideoutTick,
             SiegeSentryLoad.Update,
             SiegeSentryPlacers.Tick,
-            () => SiegeBarracks.PatchLater(barracksHarmony ?? (barracksHarmony = new Harmony(Id + ".barracks"))),
-            () => SiegeAreas.PatchLater(barracksHarmony),
+            SiegeBarracks.PatchLater,
+            SiegeAreas.PatchLater,
             SiegeDefeatScreen.Update,
             // None of these needs to be the frame something changes: once a second does.
             () =>
@@ -235,7 +237,7 @@ namespace HideoutSiege
             }
         }
 
-        private void OnGUI()
+        internal static void OnGUI()
         {
             if (drawers == null)
                 drawers = new System.Action[]
@@ -259,5 +261,15 @@ namespace HideoutSiege
                 }
             }
         }
+    }
+
+    /// <summary>Unity's calls into the mod: Start once every plugin's loaded, then Update and OnGUI each frame.</summary>
+    public sealed class PluginRunner : MonoBehaviour
+    {
+        public PluginRunner(IntPtr pointer) : base(pointer) { }
+
+        private void Start() => Plugin.Start();
+        private void Update() => Plugin.Update();
+        private void OnGUI() => Plugin.OnGUI();
     }
 }

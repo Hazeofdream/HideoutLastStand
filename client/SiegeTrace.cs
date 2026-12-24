@@ -10,6 +10,7 @@ using BepInEx.Logging;
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace HideoutSiege
@@ -126,13 +127,15 @@ namespace HideoutSiege
         // BepInEx's log: this mod's lines, the lines of the mods it works with, and any mod's warnings and errors.
         private sealed class Listener : ILogListener
         {
+            public LogLevel LogLevelFilter => LogLevel.All;
+
             public void LogEvent(object sender, LogEventArgs e)
             {
                 if (!running || e == null) return;
                 string source = e.Source?.SourceName ?? "?";
                 // Unity's own: taken with their stacks in Unity() instead.
                 if (source == "Unity Log") return;
-                bool mine = ReferenceEquals(e.Source, Plugin.Log);
+                bool mine = ReferenceEquals(e.Source, Plugin.Log.Source);
                 bool bad = (e.Level & (LogLevel.Warning | LogLevel.Error | LogLevel.Fatal)) != 0;
                 string text = e.Data?.ToString() ?? "";
                 if (!mine && !bad && !Partner(source, text)) return;
@@ -199,7 +202,15 @@ namespace HideoutSiege
 
         // ---- every game method the mod patches gets a finalizer ----
 
-        private static Harmony traceHarmony;
+        private sealed class ThrownPatch : TargetedPatch
+        {
+            internal ThrownPatch(MethodBase target) : base(target) { }
+
+            [PatchFinalizer]
+            [HarmonyPriority(Priority.Last)]
+            private static Exception Finalizer(Exception __exception, MethodBase __originalMethod) => Thrown(__exception, __originalMethod);
+        }
+
         private static readonly HashSet<MethodBase> wrapped = new HashSet<MethodBase>();
         private static float nextWrap;
         private static int wrapRounds;
@@ -208,20 +219,20 @@ namespace HideoutSiege
         internal static void WrapPatched()
         {
             if (!running) return;
-            if (traceHarmony == null) traceHarmony = new Harmony(Plugin.Id + ".trace");
-            var fin = new HarmonyMethod(typeof(SiegeTrace).GetMethod(nameof(Thrown), BindingFlags.NonPublic | BindingFlags.Static)) { priority = Priority.Last };
             int added = 0, failed = 0;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             foreach (var method in Harmony.GetAllPatchedMethods().ToList())
             {
                 if (method == null || wrapped.Contains(method)) continue;
                 var info = Harmony.GetPatchInfo(method);
-                if (info == null || !info.Owners.Any(o => o != traceHarmony.Id && o.StartsWith(Plugin.Id, StringComparison.Ordinal))) continue;
+                // Patched by this mod: a patch method of its own (other than this one).
+                if (info == null || !info.Prefixes.Concat(info.Postfixes).Concat(info.Finalizers)
+                    .Any(p => p.PatchMethod?.DeclaringType is Type t && t.Assembly == typeof(SiegeTrace).Assembly && t != typeof(ThrownPatch))) continue;
                 wrapped.Add(method);
                 // Iterators and async methods: what they throw isn't thrown from here.
                 try
                 {
-                    traceHarmony.Patch(method, finalizer: fin);
+                    new ThrownPatch(method).Enable();
                     added++;
                 }
                 catch (Exception e)

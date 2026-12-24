@@ -6,6 +6,8 @@ using EFT;
 using EFT.UI;
 using HarmonyLib;
 using UnityEngine;
+using System.Reflection;
+using SPTushonka.Reflection.Patching;
 
 namespace HideoutSiege
 {
@@ -16,6 +18,8 @@ namespace HideoutSiege
     [DefaultExecutionOrder(32000)]
     internal sealed class SiegeCinematic : MonoBehaviour
     {
+        public SiegeCinematic(System.IntPtr pointer) : base(pointer) { }
+
         // Long enough on the door for him to come down, set the charge, turn round and go back up out of the picture.
         private const float CameraSeconds = 10.5f, CutSeconds = .6f, WakeSeconds = 3.2f;
 
@@ -212,11 +216,12 @@ namespace HideoutSiege
     }
 
     // While the camera isn't yours, neither are the controls.
-    [HarmonyPatch(typeof(GamePlayerOwner), nameof(GamePlayerOwner.TranslateAxes))]
-    internal static class HoldAxesPatch
+    internal sealed class HoldAxesPatch : ModulePatch
     {
-        [HarmonyPrefix]
-        private static bool Prefix(ref float[] axes)
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GamePlayerOwner), nameof(GamePlayerOwner.TranslateAxes));
+
+        [PatchPrefix]
+        private static bool Prefix(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> axes)
         {
             // The tablet's up, and the mouse is on it: it's not looking round.
             if (!SiegeCinematic.Active && !SiegeTablet.Open) return true;
@@ -225,10 +230,11 @@ namespace HideoutSiege
         }
     }
 
-    [HarmonyPatch(typeof(GamePlayerOwner), nameof(GamePlayerOwner.TranslateCommand))]
-    internal static class HoldCommandPatch
+    internal sealed class HoldCommandPatch : ModulePatch
     {
-        [HarmonyPrefix]
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GamePlayerOwner), nameof(GamePlayerOwner.TranslateCommand));
+
+        [PatchPrefix]
         private static bool Prefix(ref EFT.InputSystem.InputNode.ETranslateResult __result)
         {
             // And once you're on your way out: Fika's already let go of your player's networking, so opening the
