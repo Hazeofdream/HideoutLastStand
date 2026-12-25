@@ -109,7 +109,8 @@ namespace HideoutSiege
         private static void Burst(ParticleSystem system, int count)
         {
             var emission = system.emission;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+            emission.burstCount = 1;
+            emission.SetBurst(0, new ParticleSystem.Burst(0f, (short)count));
         }
 
         private static void Slowing(ParticleSystem system, float to, float by)

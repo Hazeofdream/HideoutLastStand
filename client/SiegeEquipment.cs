@@ -441,7 +441,7 @@ namespace HideoutSiege
         // In a siege, the cameras that work; in the hideout, the ones you've placed (to look round with, from Surveillance's monitors).
         private static List<Transform> Working() => SiegeLauncher.InSiege ? SiegeCctv.Cameras.Where(SiegeCctv.Working).ToList() : SiegeMonitors.Placed();
 
-        private static bool InHideout => !SiegeLauncher.InSiege && Singleton<GameWorld>.Instance is HideoutGameWorld;
+        private static bool InHideout => !SiegeLauncher.InSiege && Interop.IsHideout(Singleton<GameWorld>.Instance);
 
         private static void Place(Transform camera)
         {

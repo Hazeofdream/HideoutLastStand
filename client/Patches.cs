@@ -50,6 +50,12 @@ namespace HideoutSiege
             Enable(() => new AskFirstPatch());
             Enable(() => new SiegeBotCapPatch());
             Enable(() => new WaitingBrainsPatch());
+            Enable(() => new BoarGuardsPatch());
+            Enable(() => new GluharFightPatch());
+            Enable(() => new KolontayPatch());
+            Enable(() => new KolontayPatch.TargetPatch());
+            Enable(() => new KolontayPatch.ProtectPatch());
+            Enable(() => new KolontayPatch.CallOffPatch());
             Enable(() => new WaitingBotsPatch());
             Enable(() => new WaitingBotsPhysicsPatch());
             Enable(() => new ShutterDoorPatch());
@@ -63,6 +69,7 @@ namespace HideoutSiege
             Enable(() => new TakeLoadoutPatch());
             Enable(() => new BotCreateWatchPatch());
             Enable(() => new AttackersAreFriendsPatch());
+            Enable(() => new AttackersJudgedFriendsPatch());
             Enable(() => new WaitingLightsPatch());
             Enable(() => new DarkSightPatch());
             Enable(() => new SmokeExplodedPatch());

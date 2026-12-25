@@ -1,6 +1,7 @@
 using System.Linq;
 using EFT;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.AI;
 using System.Reflection;
@@ -17,7 +18,7 @@ namespace HideoutSiege
     /// </summary>
     internal static class SiegeMoves
     {
-        private static readonly RaycastHit[] hits = new RaycastHit[16];
+        private static readonly Il2CppStructArray<RaycastHit> hits = new Il2CppStructArray<RaycastHit>(16);
         private static float nextNote;
         private static int stopped;
 

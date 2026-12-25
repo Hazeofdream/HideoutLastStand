@@ -24,7 +24,8 @@ namespace HideoutSiege
         private const float CameraSeconds = 10.5f, CutSeconds = .6f, WakeSeconds = 3.2f;
 
         internal static bool Active;
-        private const float GearGivesUp = 8f, LayoutGivesUp = 20f;
+        // The longest the first wave takes up the stairs and the charge into his hands (SiegeDirector's StageGivesUp and HandsGiveUp).
+        private const float GearGivesUp = 8f, LayoutGivesUp = 20f, RollGivesUp = 25f;
         private static SiegeCinematic current;
         private Camera cam;
         private Vector3 fromPos, toPos, fromLook, toLook;
@@ -33,12 +34,12 @@ namespace HideoutSiege
 
         internal static IEnumerator Play()
         {
-            yield return GetReady();
-            // On another player's game it could still be going, from before the camera was called for.
-            float giveUp = Time.time + GearGivesUp;
-            while (!SiegeGear.Finished && Time.time < giveUp) yield return null;
+            // Your gear goes on the racks behind the camera, while the game's silent. Sealing the door comes first, before
+            // the camera's on it: it runs in this call.
+            Plugin.Instance.StartCoroutine(Net.IsClient ? GetReadyWhenBuilt() : GetReady());
             if (!Plugin.Cinematic.Value)
             {
+                yield return GearDone();
                 SiegeSounds.Hush(false);
                 SiegeHud.Black = 0f;
                 SiegeSounds.StartAlarm();
@@ -71,6 +72,15 @@ namespace HideoutSiege
             SiegeBreach.MoveToBed();
             yield return SiegeGear.LayOut();
         }
+
+        private static IEnumerator GearDone()
+        {
+            float giveUp = Time.time + GearGivesUp;
+            while (!SiegeGear.Finished && Time.time < giveUp) yield return null;
+        }
+
+        // The host's director says when the one with the charge sets off down the stairs.
+        private static bool Rolling => SiegeState.Get("rolling") != "";
 
         // Another player's game can't set anything up until the host says what the hideout looks like.
         internal static IEnumerator GetReadyWhenBuilt()
@@ -108,6 +118,9 @@ namespace HideoutSiege
             lamp.shadows = LightShadows.None;
             SiegeHud.SecurityCam = true;
             SiegeHud.Black = 0f;
+            // Held still until he sets off: a still picture hides the hitches of the wave coming in behind the camera.
+            float holdUntil = Time.time + RollGivesUp;
+            while (!Rolling && Time.time < holdUntil && !skip) yield return Frame();
             for (t = 0f; t < CameraSeconds && !skip; t += Time.deltaTime) yield return Frame();
             if (!skip) SiegeSounds.Play("static");
             for (float cut = 0f; cut < CutSeconds && !skip; cut += Time.deltaTime)
@@ -124,6 +137,7 @@ namespace HideoutSiege
         private IEnumerator WakeUp()
         {
             SiegeHud.Black = 1f;
+            yield return GearDone();
             SiegeSounds.StartAlarm();
             if (skip) yield break;
             var me = Singleton<GameWorld>.Instance?.MainPlayer;

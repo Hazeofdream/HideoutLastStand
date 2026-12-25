@@ -248,7 +248,7 @@ namespace HideoutSiege
             Breachers.Add(bot);
             SiegePush.Order(bot, bot.Position);
             bot.Mover?.Stop();
-            try { bot.GetPlayer.SetEmptyHands(_ => { }); } catch (System.Exception) { }
+            try { Interop.EmptyHands(bot.GetPlayer, null); } catch (System.Exception) { }
             StartCoroutine(Crouch(bot, .2f));
             Objective("prisoner", Loc.K("objective.prisonerStand"), "open");
             SiegeMarkers.Breach(bot.Position, Loc.K("marker.surrendering"));

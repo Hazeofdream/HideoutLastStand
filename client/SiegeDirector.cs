@@ -309,9 +309,17 @@ namespace HideoutSiege
             rail?.Off();
         }
 
-        private IEnumerator Start()
+        // On IL2CPP the game only calls a void Start on a mod's component, never one returning IEnumerator.
+        private void Start() => StartCoroutine(Run());
+
+        private IEnumerator Run()
         {
             while (!Ready()) yield return new WaitForSeconds(.5f);
+            // The camera comes on the moment everyone's in, held on the empty stairwell: your gear, the first wave and the
+            // charge get ready behind it.
+            SetPhase(SiegePhase.Cinematic);
+            bool filmed = false;
+            StartCoroutine(Tracked(SiegeCinematic.Play(), () => filmed = true));
             // The server's timings, for this siege: it's the host's game that keeps them.
             yield return SiegeRules.Ask();
             StartCoroutine(TeammatesInside());
@@ -349,26 +357,30 @@ namespace HideoutSiege
             Plugin.Log.LogInfo($"[siege] Tier {tier}: {string.Join(", ", waves.Select(w => w.ToString()))}. Black Division bots: {(HaveBlackDivision() ? "mod" : "stand-ins")}.");
 
             SiegeState.Wave = 1;
-            // Everything slow happens now, while the screen's still black: your gear, then the whole first wave.
-            yield return SiegeCinematic.GetReady();
             var firstOrder = OrderFor(waves[0]);
             int firstStaged = Mathf.Min(firstOrder.Count, atOnce);
             float giveUp = Time.time + StageGivesUp;
             yield return Stage(firstOrder, giveUp, .3f);
             yield return new WaitUntil(new System.Func<bool>(() => staged >= firstStaged || Time.time >= giveUp));
             Plugin.Log.LogInfo($"[siege] {staged}/{firstStaged} attackers up the stairs.");
-            yield return TakeUpTheCharge(toWalk.FirstOrDefault());
+            if (!filmed) yield return TakeUpTheCharge(toWalk.FirstOrDefault());
             SiegeGun.Place();
             // Worked out now, while the door's still whole.
             var emergencyDoor = SiegeBreach.EmergencyDoor();
             if (emergencyDoor != null) emergencyWay = SiegeBreach.ThroughDoor(emergencyDoor);
-            SetPhase(SiegePhase.Cinematic);
-            var walk = StartCoroutine(WalkToTheDoor());
-            StartCoroutine(KeepOutsideOnCamera());
-            yield return SiegeCinematic.Play();
+            Coroutine walk = null;
+            if (!filmed)
+            {
+                walk = StartCoroutine(WalkToTheDoor());
+                StartCoroutine(KeepOutsideOnCamera());
+            }
+            // He's set off: the camera starts pushing in, in every game.
+            SiegeState.Set("rolling", "1");
+            Net.Broadcast();
+            yield return new WaitUntil(new System.Func<bool>(() => filmed));
             // The camera's gone (or was skipped): whoever's not where he waits goes back there, out of sight. Skipped before
             // he'd set it, the charge goes on the door by itself.
-            StopCoroutine(walk);
+            if (walk != null) StopCoroutine(walk);
             rail?.Off();
             if (!frontPlanted)
             {
@@ -599,7 +611,7 @@ namespace HideoutSiege
             Victory();
         }
 
-        // Who's in a wave, in the order they turn up.
+        // Who's in a wave, the last to turn up first.
         private static List<WildSpawnType> OrderFor(WaveSpec wave)
         {
             var order = new List<WildSpawnType>();
@@ -611,7 +623,18 @@ namespace HideoutSiege
                 foreach (var (role, count) in wave.Boss.Guards)
                     for (int i = 0; i < count; i++) order.Add(role);
             }
-            return order.OrderBy(_ => UnityEngine.Random.value).ToList();
+            order = order.OrderBy(_ => UnityEngine.Random.value).ToList();
+            // The boss comes in before his guards, who are given him as they do (BoarGuardsPatch). They're sent from the end.
+            if (wave.Boss != null)
+            {
+                int boss = order.IndexOf(wave.Boss.Boss), guard = order.FindLastIndex(r => wave.Boss.Guards.Any(g => g.Item1 == r));
+                if (guard > boss)
+                {
+                    order.RemoveAt(boss);
+                    order.Insert(guard, wave.Boss.Boss);
+                }
+            }
+            return order;
         }
 
         // Smugglers are the game's own (its "arenaFighterEvent" bots, which Acid's Bot Placement System calls Smugglers).
@@ -1065,7 +1088,7 @@ namespace HideoutSiege
             for (int attempt = 0; attempt < HandsAttempts && !(player.HandsController is IEmptyHandsController); attempt++)
             {
                 bool answered = false;
-                player.SetEmptyHands(_ => answered = true);
+                Interop.EmptyHands(player, _ => answered = true);
                 float giveUp = Time.time + HandsGiveUp;
                 while (!answered && Time.time < giveUp) yield return null;
                 if (bot == null || bot.IsDead) yield break;
@@ -1402,6 +1425,7 @@ namespace HideoutSiege
             }
             AddAttacker(bot);
             CheckCarrier(bot);
+            BoarGuardsPatch.Spawned(bot, role);
             // Killed, not merely gone: a scout who got back, a thief away with your things, a prisoner taken and one lost
             // off the map are all taken off it too, and were counted as kills.
             bot.GetPlayer.OnPlayerDead += (victim, killer, damage, ___) =>
@@ -1446,7 +1470,7 @@ namespace HideoutSiege
         {
             Waiting.Add(bot);
             Vector3 spot;
-            if (SiegeState.Phase == SiegePhase.None && toWalk.Count == 0)
+            if ((SiegeState.Phase == SiegePhase.None || SiegeState.Phase == SiegePhase.Cinematic) && toWalk.Count == 0)
             {
                 toWalk.Add(bot);
                 wayIn[bot] = Way.Stairs;
@@ -2660,17 +2684,37 @@ namespace HideoutSiege
 
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BotGroupHostility), nameof(BotGroupHostility.UpdatePlayerHostilityCollection));
 
+        internal static bool BothAttackers(BotsGroup group, IPlayer player, HostilityEvaluationResult status)
+        {
+            if (player == null || !player.IsAI || !SiegeLauncher.Selected || status == null) return false;
+            if (status.Hostility != BotHostilityStatus.Enemy && status.Hostility != BotHostilityStatus.Warn) return false;
+            // PIT Fireteams' teammates and the attackers are each other's enemies.
+            return !SiegeCompat.PitFollower(player) && !SiegeCompat.PitGroup(group);
+        }
+
         [PatchPrefix]
         private static bool Prefix(BotGroupHostility __instance, IPlayer player, HostilityEvaluationResult status, ref bool __result)
         {
-            if (again || player == null || !player.IsAI || !SiegeLauncher.Selected || status == null) return true;
-            if (status.Hostility != BotHostilityStatus.Enemy && status.Hostility != BotHostilityStatus.Warn) return true;
-            // PIT Fireteams' teammates and the attackers are each other's enemies.
-            if (SiegeCompat.PitFollower(player) || SiegeCompat.PitGroup(__instance.OwnedGroup)) return true;
+            if (again || !BothAttackers(__instance.OwnedGroup, player, status)) return true;
             again = true;
             try { __result = __instance.UpdatePlayerHostilityCollection(player, new HostilityEvaluationResult(BotHostilityStatus.Ally, "hideoutsiege")); }
             finally { again = false; }
             return false;
+        }
+    }
+
+    // The same, where the game makes up its mind each frame. Changed only after it had, the game kept him as an enemy it had
+    // filed with the allies, and looked for him with the enemies every frame (KeyNotFoundException, 31000 a siege).
+    internal sealed class AttackersJudgedFriendsPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() =>
+            AccessTools.Method(typeof(BotHostilityService), nameof(BotHostilityService.EvaluateHostility), new[] { typeof(BotGroupInnerHostilityData), typeof(BotHostilityData) });
+
+        [PatchPostfix]
+        private static void Postfix(BotGroupInnerHostilityData botGroupInnerHostilityData, BotHostilityData botHostilityData, ref HostilityEvaluationResult __result)
+        {
+            if (AttackersAreFriendsPatch.BothAttackers(botGroupInnerHostilityData?.OwnedGroup?.TryCast<BotsGroup>(), botHostilityData?.Player, __result))
+                __result = new HostilityEvaluationResult(BotHostilityStatus.Ally, "hideoutsiege");
         }
     }
 }

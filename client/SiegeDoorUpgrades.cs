@@ -93,7 +93,7 @@ namespace HideoutSiege
             {
                 reply = Json.Read<Reply>(RequestHandler.PostJson(SiegeIds.RouteProjects, SiegeBackend.Hello)) ?? new Reply();
                 fetchedAt = Time.unscaledTime;
-                if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance is HideoutGameWorld) SiegeRepairs.Refresh(reply.Upgrades, reply.Damage);
+                if (Singleton<GameWorld>.Instantiated && Interop.IsHideout(Singleton<GameWorld>.Instance)) SiegeRepairs.Refresh(reply.Upgrades, reply.Damage);
                 return true;
             }
             catch (Exception e) { Plugin.Log.LogWarning("[siege] Couldn't ask what you've built for the siege: " + e.Message); reply = new Reply(); return false; }
@@ -156,7 +156,7 @@ namespace HideoutSiege
             // Some had no floor under them yet (the hideout's still loading its colliders as you come in): again, until they do.
             else if (SiegeScars.Missing) SiegeScars.Show(reply.Damage, true);
             zones.RemoveAll(z => z == null);
-            bool hideout = Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance is HideoutGameWorld && Singleton<HideoutRepresentation>.Instantiated;
+            bool hideout = Singleton<GameWorld>.Instantiated && Interop.IsHideout(Singleton<GameWorld>.Instance) && Singleton<HideoutRepresentation>.Instantiated;
             if (zones.Count > 0 && hideout) HideBlown();
             if (zones.Count > 0 || !hideout) return;
             var style = GameObject.Find("STYLE");

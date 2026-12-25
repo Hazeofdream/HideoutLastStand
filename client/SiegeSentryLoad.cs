@@ -77,7 +77,7 @@ namespace HideoutSiege
         /// <summary>Every frame in the hideout: once a second each placed sentry gets its box to look at; a click on the overview opens one.</summary>
         internal static void Update()
         {
-            if (SiegeLauncher.InSiege || !Singleton<GameWorld>.Instantiated || !(Singleton<GameWorld>.Instance is HideoutGameWorld))
+            if (SiegeLauncher.InSiege || !Singleton<GameWorld>.Instantiated || !Interop.IsHideout(Singleton<GameWorld>.Instance))
             {
                 shown.Clear();
                 owner = null;

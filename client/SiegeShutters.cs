@@ -217,7 +217,7 @@ namespace HideoutSiege
         internal static void HideoutTick()
         {
             var world = Comfort.Common.Singleton<GameWorld>.Instantiated ? Comfort.Common.Singleton<GameWorld>.Instance : null;
-            bool hideout = world is HideoutGameWorld && world.MainPlayer != null;
+            bool hideout = Interop.IsHideout(world) && world.MainPlayer != null;
             if (!hideout)
             {
                 if (inHideout) Reset();

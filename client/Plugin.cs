@@ -22,7 +22,7 @@ namespace HideoutSiege
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "jrs.hideoutsiege";
-        public const string Version = "2.0.0";
+        public const string Version = "3.0.0";
 
         internal static new SiegeLog Log;
         internal static string Folder;
@@ -96,6 +96,7 @@ namespace HideoutSiege
             SiegeCctv.Offer();
             SiegeMonitors.Offer();
             Patches.EnableAll();
+            UnloadFreeze.Load();
             SiegeDoorUpgrades.Patch();
             SiegeSentryLoad.Patch();
             try { BackOutPatch.Apply(); }
@@ -154,6 +155,7 @@ namespace HideoutSiege
 
         internal static void Update()
         {
+            UnloadFreeze.Release();
             if (parts == null) { parts = Parts(); partNames = Names(parts); }
             bool timed = SiegeTrace.On;
             for (int i = 0; i < parts.Length; i++)

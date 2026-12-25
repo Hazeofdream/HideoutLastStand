@@ -253,7 +253,7 @@ namespace HideoutSiege
             // The hideout is a game too, running the whole time it's loaded (the menu included): only a raid's world counts.
             var game = Comfort.Common.Singleton<AbstractGame>.Instance;
             var world = Comfort.Common.Singleton<GameWorld>.Instantiated ? Comfort.Common.Singleton<GameWorld>.Instance : null;
-            if (game != null && world != null && !(world is HideoutGameWorld)
+            if (game != null && world != null && !Interop.IsHideout(world)
                 && (game.Status == GameStatus.Starting || game.Status == GameStatus.Started || game.Status == GameStatus.Running))
             {
                 Plugin.Log.LogInfo($"[siege] A raid's begun under the {(showing.Report ? "after-action report" : "defeat screen")}: closed.");

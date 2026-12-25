@@ -2,9 +2,9 @@
 
 What changed in each version of Tushonka: Hideout Last Stand, newest first. How everything works now is in the [README](README.md).
 
-## Unreleased
+## 3.0.0 (24 December 2026)
 
-Update the server mod as well as the plugin. In co-op, update the plugin on the host (a Fika headless included) as well as on each player's game.
+Needs SPT 5.0, with Hideout Interiors 2.0.0 and Hideout Extensions 2.0.0 or later (their SPT 5 versions), and Fika 3.0 for co-op. Update the server mod as well as the plugin. In co-op, update the plugin on the host (a Fika headless included) as well as on each player's game.
 
 ### Changed
 
@@ -24,6 +24,10 @@ Update the server mod as well as the plugin. In co-op, update the plugin on the 
 
 ### Fixed
 
+- **Loading a raid could freeze the game for good.** That's SPT 5's own doing, as it unloads assets, and the more mods you have the likelier it is: in testing it happened on every raid load. The mod works around it until SPT fixes it, for every raid, not only sieges.
+- **A siege ignored your field of view.** The camera went to 50 as the raid loaded, whatever you'd set (FOV Fix's wider range included), and stayed there: the hideout's own cameras were giving it theirs. They're kept off yours for the siege now.
+- **The opening cinematic took about five seconds to come on** after the loading screen: the screen stayed black while your gear, the first wave and the charge got ready. The camera comes on at once now, held on the stairwell while they get ready behind it, and pushes in as the breacher sets off.
+- **Some bosses' AI kept throwing errors once it saw you, and stalled:** Kaban's guards, Glukhar, and Kollontay and his guards. A boss and his guards come in one by one with the wave, and the game only sets up what their AI asks about the boss for a boss spawned with his group. Kaban's guards are given him now (and he comes in before them), Glukhar fights as any attacker does, and Kollontay and his guards keep fighting.
 - **In co-op, the gun you started the siege holding couldn't be used all raid** (#14). Drawing it again, the host refused it ("is currently being modified"), and aiming or firing it threw errors. Your gear was being moved while the host's copy of you was still drawing that gun. Your game now waits for the draw to finish, here and on the host, before it puts the gun away and moves anything. And the host lets go of any item of a player's that it still thinks is being changed 20 seconds on, so nothing stays stuck like that.
 - **Endless on a Fika headless stopped after a set number of waves.** The headless never knew which siege you'd started: it ran your endless (or practice) as the invasion's waves. It now gets it from the server with your hideout. And in an endless it hosts, your leave key in a break ends the siege for everyone, with the waves held counted towards your best, as the host's would.
 - **With Fika's revive on, a downed player couldn't be revived in a siege.** Looking at them gave no "Revive": the siege's own prompts cleared the game's answer before deciding they had nothing to say about a downed player, and Fika's answer went with it. Only what the siege answers for is touched now.

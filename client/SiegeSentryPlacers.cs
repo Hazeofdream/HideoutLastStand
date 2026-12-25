@@ -26,7 +26,7 @@ namespace HideoutSiege
         {
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + 1f;
-            var world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance as HideoutGameWorld : null;
+            var world = Interop.HideoutWorld;
             if (world == null || SiegeLauncher.InSiege || !SiegeDecor.Installed) { looked = null; return; }
             // Decor mode open, or closed in the last few seconds (a placing is kept as it's let go): what appears now is this game's doing.
             if (SiegeDecor.DecorOn) recordingUntil = Time.unscaledTime + 3f;

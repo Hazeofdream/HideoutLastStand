@@ -591,7 +591,7 @@ namespace HideoutSiege
             catch (Exception e) { nextWords = Time.unscaledTime + 30f; Plugin.Log.LogWarning("[areas] The areas' descriptions: " + e.Message); }
             if (pending == null) return;
             var world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
-            if (!(world is HideoutGameWorld) || world.MainPlayer == null) return;
+            if (!Interop.IsHideout(world) || world.MainPlayer == null) return;
             string text = pending;
             pending = null;
             if (!told.Add(text)) return;

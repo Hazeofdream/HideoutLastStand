@@ -28,3 +28,8 @@ REVIEW-*.md
 TESTLIST-*.md
 assets/tablet/
 assets/rugged tablet 3d model.zip
+
+# SPT 5 test driver output: runs, profile backups
+dev/v5/runs/
+dev/v5/backups/
+HideoutLastStand.zip

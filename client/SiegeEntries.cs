@@ -4,6 +4,7 @@ using System.Linq;
 using EFT.Interactive;
 using System.Text.Json.Serialization;
 using System.Text.Json.Nodes;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.AI;
 using Object = UnityEngine.Object;
@@ -190,7 +191,7 @@ namespace HideoutSiege
                 var byRoom = new Dictionary<string, List<(Room room, Vector3 hole, Vector3 outward, Rect floor, float score)>>();
                 var turnedDown = new Dictionary<string, int>();
                 var inTheWay = new Dictionary<string, int>();
-                var overlaps = new Collider[8];
+                var overlaps = new Il2CppReferenceArray<Collider>(8);
                 void No(string why) => turnedDown[why] = turnedDown.TryGetValue(why, out int n) ? n + 1 : 1;
                 foreach (var room in built.OrderBy(r => r.Id))
                 {

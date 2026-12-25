@@ -698,7 +698,7 @@ namespace HideoutSiege
             if (Time.unscaledTime < nextLook) return;
             nextLook = Time.unscaledTime + 1f;
             var world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
-            if (!(world is HideoutGameWorld)) return;
+            if (!Interop.IsHideout(world)) return;
             foreach (var t in SiegeDecor.Raw(SiegeGun.DecorKey))
                 if (t != null && t.GetComponent<SiegeSentryArc>() == null)
                 {

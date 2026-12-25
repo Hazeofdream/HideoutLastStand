@@ -129,7 +129,7 @@ namespace HideoutSiege
             if (!dirty && now < nextLook) return;
             // Only in the hideout itself: in a siege (the shared one's defence) there's nothing here to show them on, and the search
             // for the racks cost 50-65 ms every 30 s all through it.
-            if (!(Comfort.Common.Singleton<EFT.GameWorld>.Instance is HideoutGameWorld)) { nextLook = now + 1f; return; }
+            if (!Interop.IsHideout(Comfort.Common.Singleton<EFT.GameWorld>.Instance)) { nextLook = now + 1f; return; }
             nextLook = now + 1f;
             if (view == null) return;
             var scene = Scene();

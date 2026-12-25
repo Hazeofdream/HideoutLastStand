@@ -22,7 +22,7 @@ namespace HideoutSiege
         [PatchPostfix]
         private static void Postfix(GameWorld __instance)
         {
-            if (!(__instance is HideoutGameWorld)) SiegeRadio.RaidStarted(SiegeLauncher.IsSiege(__instance.LocationId));
+            if (!Interop.IsHideout(__instance)) SiegeRadio.RaidStarted(SiegeLauncher.IsSiege(__instance.LocationId));
             if (!SiegeLauncher.IsSiege(__instance.LocationId)) return;
             try
             {
@@ -41,6 +41,7 @@ namespace HideoutSiege
                 SiegeBotCapPatch.Check();
                 SiegeHud.Black = 1f;
                 SiegeSounds.Hush(true);
+                SiegeFov.RaidStarted();
                 // How the siege plays, as the server has it: every game, as the host's director doesn't say it all.
                 Plugin.Instance.StartCoroutine(SiegeRules.Ask());
                 SiegeCharge.Load();
@@ -167,6 +168,8 @@ namespace HideoutSiege
             // The director first: stopped before anything it'd touch is cleared, so nothing of it runs after.
             SiegeDirector.End();
             SiegeCinematic.Active = false;
+            SiegeFov.RaidEnded();
+            BoarGuardsPatch.Reset();
             SiegeGun.ReportUsed();
             SiegeExit.Reset();
             HideoutCopy.HostLayout = null;
@@ -622,7 +625,7 @@ namespace HideoutSiege
             if (askedOn == Time.frameCount) return atMenu;
             askedOn = Time.frameCount;
             atMenu = false;
-            if (Singleton<GameWorld>.Instantiated && !(Singleton<GameWorld>.Instance is HideoutGameWorld)) return false;
+            if (Singleton<GameWorld>.Instantiated && !Interop.IsHideout(Singleton<GameWorld>.Instance)) return false;
             var app = Singleton<ClientApplication<IEftSession>>.Instance as TarkovApplication;
             if (app?.Session?.Profile == null) return false;
             return atMenu = app._menuOperation != null;

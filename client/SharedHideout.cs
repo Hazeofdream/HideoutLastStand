@@ -131,7 +131,7 @@ namespace HideoutSiege
             get
             {
                 if (!OnMainMenu) return false;
-                return !Singleton<GameWorld>.Instantiated || Singleton<GameWorld>.Instance is HideoutGameWorld;
+                return !Singleton<GameWorld>.Instantiated || Interop.IsHideout(Singleton<GameWorld>.Instance);
             }
         }
 
@@ -145,7 +145,7 @@ namespace HideoutSiege
                 if (frame == playerFrame) return playerNow;
                 playerFrame = frame;
                 playerNow = null;
-                var world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance as HideoutGameWorld : null;
+                var world = Interop.HideoutWorld;
                 if (world == null || world.MainPlayer == null) return null;
                 var screens = EftScreenManager.Instance;
                 if (screens == null) return null;

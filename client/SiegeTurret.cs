@@ -5,6 +5,7 @@ using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace HideoutSiege
@@ -52,7 +53,7 @@ namespace HideoutSiege
         private float seenSince, nextShot, nextLook, lastSeen, nextSay, lastFired = -100f;
         // Whose it is: the player who put it down. Its shots are theirs (as their Player if they're in the raid) and so are its kills.
         private string placer;
-        private readonly RaycastHit[] hits = new RaycastHit[16];
+        private readonly Il2CppStructArray<RaycastHit> hits = new Il2CppStructArray<RaycastHit>(16);
         private int burstLeft = Burst;
         // Why the last look found nobody, for the log.
         private int seen, tooFar, outOfArc, blocked, covered;
@@ -325,7 +326,7 @@ namespace HideoutSiege
         {
             int count = Physics.RaycastNonAlloc(from, way, hits, distance - .3f, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (!hits[i].collider.transform.IsChildOf(transform)) return true;
+                if (hits[i].collider is Collider c && !c.transform.IsChildOf(transform)) return true;
             return false;
         }
 

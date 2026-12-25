@@ -6,6 +6,7 @@ using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using System.Text.Json.Serialization;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -549,7 +550,7 @@ namespace HideoutSiege
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GameWorld), nameof(GameWorld.FindInteractable));
 
         private static int mask = -1;
-        private static readonly RaycastHit[] hits = new RaycastHit[16];
+        private static readonly Il2CppStructArray<RaycastHit> hits = new Il2CppStructArray<RaycastHit>(16);
 
         [PatchPostfix]
         private static void Postfix(Ray ray, ref RaycastHit hit, ref GameObject __result)

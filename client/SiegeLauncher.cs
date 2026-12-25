@@ -49,7 +49,7 @@ namespace HideoutSiege
             get
             {
                 var screens = EFT.UI.Screens.EftScreenManager.Instance;
-                return screens != null && Singleton<GameWorld>.Instance is HideoutGameWorld && screens.CheckCurrentScreen(EFT.UI.Screens.EEftScreenType.BattleUI);
+                return screens != null && Interop.IsHideout(Singleton<GameWorld>.Instance) && screens.CheckCurrentScreen(EFT.UI.Screens.EEftScreenType.BattleUI);
             }
         }
 

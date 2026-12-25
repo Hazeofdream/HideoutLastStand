@@ -148,7 +148,7 @@ namespace HideoutSiege
             {
                 if (!seen && SharedHideout.HideoutPlayer != null) seen = true;
                 if (!seen) return false;
-                return Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance is HideoutGameWorld && Singleton<HideoutRepresentation>.Instantiated
+                return Singleton<GameWorld>.Instantiated && Interop.IsHideout(Singleton<GameWorld>.Instance) && Singleton<HideoutRepresentation>.Instantiated
                     && Singleton<HideoutRepresentation>.Instance.AreaDatas.Count > 0;
             }
         }

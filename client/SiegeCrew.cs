@@ -10,6 +10,7 @@ using EFT.Hideout;
 using EFT.Interactive;
 using System.Text.Json.Nodes;
 using SPTushonka.Common.Http;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.AI;
 using Object = UnityEngine.Object;
@@ -497,8 +498,8 @@ namespace HideoutSiege
         // Body is the width checked walking (the model's shoulders and swinging arms are a little wider than 0.2, and went
         // into walls); Room, about a standing spot, so it isn't stood with an arm in a wall or a box.
         private const float Body = .25f, Room = .32f, Knee = .5f, Head = 1.55f;
-        private static readonly RaycastHit[] castHits = new RaycastHit[24];
-        private static readonly Collider[] overlaps = new Collider[24];
+        private static readonly Il2CppStructArray<RaycastHit> castHits = new Il2CppStructArray<RaycastHit>(24);
+        private static readonly Il2CppReferenceArray<Collider> overlaps = new Il2CppReferenceArray<Collider>(24);
         private static readonly Dictionary<Collider, bool> passable = new Dictionary<Collider, bool>();
         private static int walls, refused, detours;
 
@@ -750,7 +751,7 @@ namespace HideoutSiege
         internal static void Update()
         {
             var world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
-            if (!(world is HideoutGameWorld) || world.MainPlayer == null) { visited = null; return; }
+            if (!Interop.IsHideout(world) || world.MainPlayer == null) { visited = null; return; }
             if (world != visited)
             {
                 visited = world;

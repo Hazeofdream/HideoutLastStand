@@ -144,7 +144,7 @@ namespace HideoutSiege
         private static void Recheck(string why)
         {
             if (SiegeRooms.Api() == null || SiegeLauncher.InSiege) return;
-            if (!Singleton<GameWorld>.Instantiated || !(Singleton<GameWorld>.Instance is HideoutGameWorld) || !Singleton<HideoutRepresentation>.Instantiated) return;
+            if (!Singleton<GameWorld>.Instantiated || !Interop.IsHideout(Singleton<GameWorld>.Instance) || !Singleton<HideoutRepresentation>.Instantiated) return;
             // Not yet in this scene (it's loading), or it's gone.
             if (PartOf.Count == 0 || PartOf.Values.Any(p => p == null)) return;
             var rep = Singleton<HideoutRepresentation>.Instance;
