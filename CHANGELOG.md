@@ -21,6 +21,7 @@ Needs SPT 5.0, with Hideout Interiors 2.0.0 and Hideout Extensions 2.0.0 or late
 - **What stays in F12:** the opening cinematic, announcements, volume, your keys, the HUD, the tablet, performance, the last wave sliders, and Invade my hideout now.
 - **New defaults:** 60 seconds to prepare (it no longer varies), three minutes between waves, ten minutes to loot after winning, 5 attackers at once, one charge to blow a shutter, no kill counter, no hostiles left count, and no Shared Hideout button. The keys are F8 to leave after winning, F2 to allow and F3 to decline. Only new settings files get these: ones you already have keep what's in them.
 - **Hostiles left can be shown or hidden.** **Hostiles left** in F12 (HUD) shows the count of attackers still standing during a wave, on the HUD and on the tablet. Off (the default), the HUD shows only which wave it is. It's your own setting, whoever hosts.
+- **Fika's notice says it's a siege.** Other players were told you'd "started a raid on Suburbs" (the siege's map). Now it's "*name* started a defense of their Hideout", with the name of whoever asked for it when a headless hosts.
 
 ### Fixed
 

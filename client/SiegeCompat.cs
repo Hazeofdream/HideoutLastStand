@@ -251,6 +251,53 @@ namespace HideoutSiege
             // and died as if it weren't installed. A siege is a raid, so it's not the hideout to it: your lives are set as
             // in any raid, and going down is its own downed and revive as in any raid.
             Patch("Extra Lives' lives in a siege", "ExtraLives.Patches.RaidStartPatch", "IsInHideout", t => new ExtraLivesNotHideoutPatch(t));
+            // Fika tells everyone else "X started a raid on Suburbs", the siege's map. It says what it is instead.
+            Patch("Fika's raid notice", "Fika.Core.Networking.Websocket.Notifications.StartRaidNotification", "get_Description", t => new FikaRaidNoticePatch(t));
+            Patch("Fika's raid notice from a headless", "Fika.Core.Networking.Websocket.FikaNotificationManager", "WebSocket_OnMessage", t => new FikaRaidNoticeRequesterPatch(t));
+        }
+
+        // A headless's siege is the hideout of whoever asked for it, a name Fika's game doesn't keep from the notice.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> headlessFor = new();
+
+        private static void FikaRaidNoticeRequester(string data)
+        {
+            if (data == null || data.IndexOf("headlessRequesterName", StringComparison.Ordinal) < 0) return;
+            try
+            {
+                using var json = System.Text.Json.JsonDocument.Parse(data);
+                var root = json.RootElement;
+                if (root.TryGetProperty("isHeadlessRaid", out var headless) && headless.ValueKind == System.Text.Json.JsonValueKind.True
+                    && root.TryGetProperty("nickname", out var nickname) && root.TryGetProperty("headlessRequesterName", out var requester)
+                    && !string.IsNullOrEmpty(requester.GetString()))
+                    headlessFor[nickname.GetString() ?? ""] = requester.GetString();
+            }
+            catch (Exception) { }
+        }
+
+        private sealed class FikaRaidNoticeRequesterPatch : TargetedPatch
+        {
+            internal FikaRaidNoticeRequesterPatch(MethodBase target) : base(target) { }
+
+            [PatchPrefix]
+            private static void Prefix(string data) => FikaRaidNoticeRequester(data);
+        }
+
+        private static void FikaRaidNotice(object notice, ref string result)
+        {
+            var fields = Traverse.Create(notice);
+            if (!IsSiegeMap(fields.Field("Location").GetValue<string>())) return;
+            string name = fields.Field("Nickname").GetValue<string>() ?? "";
+            if (name.StartsWith("headless_", StringComparison.Ordinal)) name = headlessFor.TryGetValue(name, out string who) ? who : "Headless Client";
+            // Fika's own green for a name.
+            result = Loc.T("fika.startedDefense", $"<color=#32a852>{name}</color>");
+        }
+
+        private sealed class FikaRaidNoticePatch : TargetedPatch
+        {
+            internal FikaRaidNoticePatch(MethodBase target) : base(target) { }
+
+            [PatchPostfix]
+            private static void Postfix(object __instance, ref string __result) => FikaRaidNotice(__instance, ref __result);
         }
 
         private static bool ExtraLivesNotHideout(ref bool __result)

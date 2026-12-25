@@ -576,5 +576,6 @@
   "menu.noInvasion": "NONE DUE",
   "menu.title": "HIDEOUT DEFENCE",
   "menu.record": "{0} HELD  ·  {1} LOST",
-  "menu.nextIn": "Next invasion in"
+  "menu.nextIn": "Next invasion in",
+  "fika.startedDefense": "{0} started a defense of their Hideout"
 }
