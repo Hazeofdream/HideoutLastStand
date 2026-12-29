@@ -288,8 +288,8 @@ namespace HideoutSiege
             if (!IsSiegeMap(fields.Field("Location").GetValue<string>())) return;
             string name = fields.Field("Nickname").GetValue<string>() ?? "";
             if (name.StartsWith("headless_", StringComparison.Ordinal)) name = headlessFor.TryGetValue(name, out string who) ? who : "Headless Client";
-            // Fika's own green for a name.
-            result = Loc.T("fika.startedDefense", $"<color=#32a852>{name}</color>");
+            // Fika's own green for a name, and blue for a map.
+            result = Loc.T("fika.startedDefense", $"<color=#32a852>{name}</color>", $"<color=#51c6db>{Loc.T("fika.hideout")}</color>");
         }
 
         private sealed class FikaRaidNoticePatch : TargetedPatch
