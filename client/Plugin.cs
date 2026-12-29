@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace HideoutSiege
 {
-    [BepInPlugin(Id, "Tushonka: Hideout Last Stand", Version)]
+    [BepInPlugin("jrs.hideoutsiege", "Tushonka: Hideout Last Stand", "3.0.0")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("xyz.drakia.bigbrain", BepInDependency.DependencyFlags.SoftDependency)]
     // Required: the Defences (sandbags, steel, barbed wire, shields, cameras) are placed with it. Without it, BepInEx won't load this.
@@ -21,8 +21,6 @@ namespace HideoutSiege
     [BepInDependency("jrs.hideoutextensions", ">=2.0.0")]
     public sealed class Plugin : BasePlugin
     {
-        public const string Id = "jrs.hideoutsiege";
-        public const string Version = "3.0.0";
 
         internal static new SiegeLog Log;
         internal static string Folder;
