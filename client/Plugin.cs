@@ -21,6 +21,8 @@ namespace HideoutSiege
     [BepInDependency("jrs.hideoutextensions", ">=2.0.0")]
     public sealed class Plugin : BasePlugin
     {
+        // The csproj's <Version>: the trace's header, and what co-op players compare.
+        internal static readonly string Version = typeof(Plugin).Assembly.GetName().Version.ToString(3);
 
         internal static new SiegeLog Log;
         internal static string Folder;

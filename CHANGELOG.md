@@ -34,6 +34,7 @@ Needs SPT 5.0, with Hideout Interiors 2.0.0 and Hideout Extensions 2.0.0 or late
 - **With Fika's revive on, a downed player couldn't be revived in a siege.** Looking at them gave no "Revive": the siege's own prompts cleared the game's answer before deciding they had nothing to say about a downed player, and Fika's answer went with it. Only what the siege answers for is touched now.
 - **Leaving with Fika's extract key and the siege's leave key on the same key** (Fika's is F8) asked the raid to end twice when you were downed or dead, and the second went wrong partway. The second is skipped now.
 - **The server mod's `config.json` wasn't there to change until a game had asked the server about a siege.** It's written as the server starts now, with every setting, and the server's log says where.
+- **A siege couldn't be joined from Fika's online players list.** Fika offers to join only a raid on a map you could pick yourself, and the siege's is kept off the map list, so there was no join button. A headless's siege included. There is now, for as long as Fika lets anyone join a raid: until whoever started it presses Start.
 
 ## 2.0.0 (24 December 2026)
 

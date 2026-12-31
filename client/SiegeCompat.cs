@@ -254,6 +254,24 @@ namespace HideoutSiege
             // Fika tells everyone else "X started a raid on Suburbs", the siege's map. It says what it is instead.
             Patch("Fika's raid notice", "Fika.Core.Networking.Websocket.Notifications.StartRaidNotification", "get_Description", t => new FikaRaidNoticePatch(t));
             Patch("Fika's raid notice from a headless", "Fika.Core.Networking.Websocket.FikaNotificationManager", "WebSocket_OnMessage", t => new FikaRaidNoticeRequesterPatch(t));
+            // Fika's online players list offers to join a raid only on a map you could pick yourself (by level and quests). The
+            // siege's is kept off the map list, so it never offered one: it does now, as for any raid.
+            Patch("Fika's join from the players list", "Fika.Core.UI.Custom.MainMenuUIScript", "HasLocationAccess", t => new FikaJoinSiegePatch(t));
+        }
+
+        private static bool FikaJoinSiege(object[] args, ref bool result)
+        {
+            if (args == null || args.Length == 0 || args[0] == null || !IsSiegeMap(Traverse.Create(args[0]).Field("Location").GetValue<string>())) return true;
+            result = true;
+            return false;
+        }
+
+        private sealed class FikaJoinSiegePatch : TargetedPatch
+        {
+            internal FikaJoinSiegePatch(MethodBase target) : base(target) { }
+
+            [PatchPrefix]
+            private static bool Prefix(object[] __args, ref bool __result) => FikaJoinSiege(__args, ref __result);
         }
 
         // A headless's siege is the hideout of whoever asked for it, a name Fika's game doesn't keep from the notice.
