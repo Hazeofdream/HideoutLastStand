@@ -305,7 +305,9 @@ namespace HideoutSiege
             var fields = Traverse.Create(notice);
             if (!IsSiegeMap(fields.Field("Location").GetValue<string>())) return;
             string name = fields.Field("Nickname").GetValue<string>() ?? "";
-            if (name.StartsWith("headless_", StringComparison.Ordinal)) name = headlessFor.TryGetValue(name, out string who) ? who : "Headless Client";
+            // The server's name for a headless needn't start "headless_" (it can be "Headless"): whatever it is, it's in the list.
+            if (headlessFor.TryGetValue(name, out string who)) name = who;
+            else if (name.StartsWith("headless_", StringComparison.Ordinal)) name = "Headless Client";
             // Fika's own green for a name, and blue for a map.
             result = Loc.T("fika.startedDefense", $"<color=#32a852>{name}</color>", $"<color=#51c6db>{Loc.T("fika.hideout")}</color>");
         }
